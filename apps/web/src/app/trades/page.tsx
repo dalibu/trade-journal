@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import {
   createSortedRowModel,
@@ -74,46 +74,59 @@ export default function TradesPage() {
 
 function Trades() {
   const { query } = useFilters();
-  const { data, error, refresh } = 
-useApi<{
+  const { data, error, refresh } = useApi<{
     trades: TradeRow[];
     metrics: TradeMetrics;
     timeZone: string;
     displayCurrency?: string;
   }>(`/api/trades?view=list&${query}`);
   const router = useRouter();
-  const searchParams = useSearchParams();
   const timeZone = data?.timeZone ?? "UTC";
   const [tagInput, setTagInput] = useState("");
   const [showColumns, setShowColumns] = useState(false);
 
-  const searchQuery = searchParams.get("q") ?? "";
-  const rawSide = searchParams.get("side");
-  const sideFilter: "all" | "long" | "short" =
-    rawSide === "long" || rawSide === "short" ? rawSide : "all";
-  const rawRes = searchParams.get("res");
-  const statusFilter: "all" | "win" | "loss" =
-    rawRes === "win" || rawRes === "loss" ? rawRes : "all";
-  const onlyWithNotes = searchParams.get("notes") === "1";
-  const onlyUnreviewed = searchParams.get("unrev") === "1";
+  const [searchQuery, setSearchQuery] = useState(() =>
+    typeof window === "undefined"
+      ? ""
+      : (new URLSearchParams(window.location.search).get("q") ?? ""),
+  );
+  const [sideFilter, setSideFilter] = useState<"all" | "long" | "short">(() => {
+    if (typeof window === "undefined") return "all";
+    const v = new URLSearchParams(window.location.search).get("side");
+    return v === "long" || v === "short" ? v : "all";
+  });
+  const [statusFilter, setStatusFilter] = useState<"all" | "win" | "loss">(() => {
+    if (typeof window === "undefined") return "all";
+    const v = new URLSearchParams(window.location.search).get("res");
+    return v === "win" || v === "loss" ? v : "all";
+  });
+  const [onlyWithNotes, setOnlyWithNotes] = useState(() =>
+    typeof window === "undefined"
+      ? false
+      : new URLSearchParams(window.location.search).get("notes") === "1",
+  );
+  const [onlyUnreviewed, setOnlyUnreviewed] = useState(() =>
+    typeof window === "undefined"
+      ? false
+      : new URLSearchParams(window.location.search).get("unrev") === "1",
+  );
 
-  const updateListParam = (key: string, value: string | null) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (!value) params.delete(key);
-    else params.set(key, value);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (searchQuery) params.set("q", searchQuery);
+    else params.delete("q");
+    if (sideFilter !== "all") params.set("side", sideFilter);
+    else params.delete("side");
+    if (statusFilter !== "all") params.set("res", statusFilter);
+    else params.delete("res");
+    if (onlyWithNotes) params.set("notes", "1");
+    else params.delete("notes");
+    if (onlyUnreviewed) params.set("unrev", "1");
+    else params.delete("unrev");
     const next = params.toString();
-    router.replace(next ? `/trades?${next}` : "/trades", { scroll: false });
-  };
-
-  const setSearchQuery = (v: string) => updateListParam("q", v || null);
-  const setSideFilter = (v: "all" | "long" | "short") =>
-    updateListParam("side", v === "all" ? null : v);
-  const setStatusFilter = (v: "all" | "win" | "loss") =>
-    updateListParam("res", v === "all" ? null : v);
-  const setOnlyWithNotes = (fn: (prev: boolean) => boolean) =>
-    updateListParam("notes", fn(onlyWithNotes) ? "1" : null);
-  const setOnlyUnreviewed = (fn: (prev: boolean) => boolean) =>
-    updateListParam("unrev", fn(onlyUnreviewed) ? "1" : null);
+    window.history.replaceState(null, "", next ? `/trades?${next}` : "/trades");
+  }, [searchQuery, sideFilter, statusFilter, onlyWithNotes, onlyUnreviewed]);
 
   const [page, setPage] = useState(0);
   const pageSize = 50;
@@ -235,7 +248,9 @@ useApi<{
         id: "netPnl",
         accessorKey: "netPnl",
         header: "Net P&L",
-        cell: ({ row, getValue }) => <Pnl value={getValue<number>()} currency={row.original.currency} />,
+        cell: ({ row, getValue }) => (
+          <Pnl value={getValue<number>()} currency={row.original.currency} />
+        ),
       },
       {
         id: "roi",
@@ -367,7 +382,11 @@ useApi<{
                 <CardTitle>Net cumulative P&L</CardTitle>
               </CardHeader>
               <CardContent>
-                <Pnl value={m.netPnl} currency={data?.displayCurrency} className="text-xl font-semibold" />
+                <Pnl
+                  value={m.netPnl}
+                  currency={data?.displayCurrency}
+                  className="text-xl font-semibold"
+                />
                 <span className="ml-2 text-xs text-muted-foreground">{m.closedTrades} trades</span>
               </CardContent>
             </Card>
@@ -601,7 +620,7 @@ useApi<{
                       key={row.id}
                       className="cursor-pointer border-b transition-colors last:border-0 hover:bg-muted/50"
                       onClick={() => {
-                        const current = searchParams.toString();
+                        const current = window.location.search.replace(/^\?/, "");
                         router.push(
                           current
                             ? `/trades/${encodeURIComponent(row.original.key)}?${current}`
