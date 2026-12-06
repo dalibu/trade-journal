@@ -7,6 +7,7 @@ import { alpaca } from "./alpaca";
 import { binance, coinbase } from "./public-crypto";
 import { oanda } from "./oanda";
 import { twelveData } from "./twelve-data";
+import { yahooFinance } from "./yahoo";
 import { csvDatasets, marketCsv } from "./csv";
 import { MarketDataError, type MarketDataProvider } from "./provider";
 const providers: MarketDataProvider[] = [
@@ -16,6 +17,7 @@ const providers: MarketDataProvider[] = [
   coinbase,
   oanda,
   twelveData,
+  yahooFinance,
   marketCsv,
 ].sort((a, b) => a.name.localeCompare(b.name));
 export const providerFor = (id: string) => {

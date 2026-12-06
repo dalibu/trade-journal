@@ -98,6 +98,16 @@ export const MARKET_PROVIDERS: ProviderInfo[] = [
     fields: [{ key: "apiKey", label: "API key", environmentKey: "TWELVE_DATA_API_KEY" }],
   },
   {
+    id: "yahoo-finance",
+    name: "Yahoo Finance",
+    mode: "public",
+    description:
+      "Public Yahoo Finance candles for global stocks, ETFs, indices, and futures. No API key required; 1m history covers recent sessions.",
+    symbolHint:
+      "Use Yahoo symbols such as AAPL, HY9H.F (Frankfurt), SAP.DE (Xetra), ^GDAXI (DAX), ^GSPC (S&P 500), or ES=F.",
+    fields: [],
+  },
+  {
     id: "market-csv",
     name: "Market data CSV",
     mode: "csv",
