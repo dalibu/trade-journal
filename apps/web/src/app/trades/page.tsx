@@ -128,12 +128,54 @@ function Trades() {
     window.history.replaceState(null, "", next ? `/trades?${next}` : "/trades");
   }, [searchQuery, sideFilter, statusFilter, onlyWithNotes, onlyUnreviewed]);
 
-  const [page, setPage] = useState(0);
+  const [page, setPageState] = useState(() => {
+    if (typeof window === "undefined") return 0;
+    const raw = Number(new URLSearchParams(window.location.search).get("page"));
+    return Number.isInteger(raw) && raw > 1 ? raw - 1 : 0;
+  });
   const pageSize = 50;
-  useEffect(
-    () => setPage(0),
-    [query, searchQuery, sideFilter, statusFilter, onlyWithNotes, onlyUnreviewed],
-  );
+
+  const setPage = (nextPage: number) => {
+    const safe = Math.max(0, nextPage);
+    setPageState(safe);
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (safe > 0) params.set("page", String(safe + 1));
+    else params.delete("page");
+    const next = params.toString();
+    window.history.pushState(null, "", next ? `/trades?${next}` : "/trades");
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const raw = Number(params.get("page"));
+      setPageState(Number.isInteger(raw) && raw > 1 ? raw - 1 : 0);
+      setSearchQuery(params.get("q") ?? "");
+      const s = params.get("side");
+      setSideFilter(s === "long" || s === "short" ? s : "all");
+      const r = params.get("res");
+      setStatusFilter(r === "win" || r === "loss" ? r : "all");
+      setOnlyWithNotes(params.get("notes") === "1");
+      setOnlyUnreviewed(params.get("unrev") === "1");
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const filterKey = `${query}|${searchQuery}|${sideFilter}|${statusFilter}|${onlyWithNotes}|${onlyUnreviewed}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    setPageState(0);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.delete("page");
+      const next = params.toString();
+      window.history.replaceState(null, "", next ? `/trades?${next}` : "/trades");
+    }
+  }
 
   const filteredTrades = useMemo(() => {
     const source = data?.trades ?? EMPTY_TRADES;
