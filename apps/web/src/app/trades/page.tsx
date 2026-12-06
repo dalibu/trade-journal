@@ -169,13 +169,16 @@ function Trades() {
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
     setPageState(0);
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      params.delete("page");
-      const next = params.toString();
-      window.history.replaceState(null, "", next ? `/trades?${next}` : "/trades");
-    }
   }
+
+  useEffect(() => {
+    if (typeof window === "undefined" || page !== 0) return;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("page")) return;
+    params.delete("page");
+    const next = params.toString();
+    window.history.replaceState(null, "", next ? `/trades?${next}` : "/trades");
+  }, [page]);
 
   const filteredTrades = useMemo(() => {
     const source = data?.trades ?? EMPTY_TRADES;
