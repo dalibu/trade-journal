@@ -23,6 +23,7 @@ export interface TradeEvent {
   row: number;
   kind: "entry" | "exit";
   id: string | null;
+  orderId?: string | null;
   symbol: string | null;
   /** Direction of the POSITION ("Exit long" → long). */
   direction: TradeDirection | null;
@@ -94,6 +95,12 @@ function buildTradeFromGroup(
 ): ImportedTrade {
   const trade = blankTrade();
   trade.id = id;
+  const orderIds = [
+    ...new Set(
+      [...entries, ...exits].map((e) => e.orderId?.trim()).filter((v): v is string => Boolean(v)),
+    ),
+  ].sort();
+  if (orderIds.length > 0) trade.orderIds = orderIds;
   const all = [...entries, ...exits];
   trade.sourceRows = all.map((e) => e.row).sort((a, b) => a - b);
   trade.symbol = all.find((e) => e.symbol !== null)?.symbol ?? null;

@@ -205,15 +205,18 @@ export const parseHistory = (
       }
       const openedAt = new Date(trade.entryTime).toISOString();
       const closedAt = new Date(trade.exitTime).toISOString();
-      const identity = JSON.stringify([
-        format,
-        trade.id,
-        symbol,
-        trade.direction,
-        openedAt,
-        trade.entryPrice,
-        ...(trade.id ? [] : [closedAt, trade.exitPrice, trade.quantity]),
-      ]);
+      const identity =
+        trade.orderIds && trade.orderIds.length > 0
+          ? JSON.stringify([format, "orders", ...trade.orderIds])
+          : JSON.stringify([
+              format,
+              trade.id,
+              symbol,
+              trade.direction,
+              openedAt,
+              trade.entryPrice,
+              ...(trade.id ? [] : [closedAt, trade.exitPrice, trade.quantity]),
+            ]);
       const group = identity;
       // Fees are costs: a net credit becomes a zero fee and stays in the P&L.
       const rawFee = trade.fees ?? 0;

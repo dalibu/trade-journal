@@ -39,6 +39,7 @@ const EVENT_TYPE = /^(entry|exit)\s+(long|short)$/i;
 interface Columns {
   symbol: number | null;
   tradeId: number;
+  orderId: number | null;
   type: number;
   time: number;
   price: number;
@@ -65,9 +66,11 @@ function findColumns(header: string[]): Columns | null {
   const fees = findPrefix("commission", true);
   const signal = find("signal");
   const symbol = find("symbol", "ticker", "instrument");
+  const orderId = find("orderid", "order");
   return {
     symbol: symbol === -1 ? null : symbol,
     tradeId,
+    orderId: orderId === -1 ? null : orderId,
     type,
     time,
     price,
@@ -166,11 +169,16 @@ export const tradingViewAdapter: SourceAdapter = {
         kind === "exit" && columns.fees !== null
           ? parseNumericCell(cells[columns.fees] ?? "")
           : Number.NaN;
+      const rawOrderId =
+        columns.orderId === null
+          ? ""
+          : sanitizeRetainedText(cells[columns.orderId] ?? "").value.trim();
 
       events.push({
         row: record.line,
         kind,
         id: id === "" ? null : id,
+        ...(rawOrderId !== "" ? { orderId: rawOrderId } : {}),
         symbol:
           columns.symbol === null
             ? null

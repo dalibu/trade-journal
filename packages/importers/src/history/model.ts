@@ -32,6 +32,8 @@ export type RSource = "explicit" | "calculated" | "inferred" | "unavailable";
 export interface ImportedTrade {
   /** Source trade/position/ticket id when the file has one. */
   id: string | null;
+  /** Exchange/broker order IDs associated with this trade's executions, if present. */
+  orderIds?: string[];
   symbol: string | null;
   direction: TradeDirection | null;
   /** Position open time, epoch milliseconds UTC. */
