@@ -9,7 +9,8 @@ import {
 } from "@luxalgo/journal-importers";
 import { bad, handler, ok, requireValue } from "@/server/api";
 import { insertExecutions } from "@/server/executions";
-import { getImportTimeZone } from "@/server/settings";
+import { getImportTimeZone, getJournalDefaults } from "@/server/settings";
+import { mapSymbol } from "@/lib/journal-defaults";
 import { isTimeZone } from "@/lib/timezone";
 import type { ImportReviewOptions } from "@/lib/import-review";
 import { previewNinjaTraderImport, commitNinjaTraderImport } from "@/server/ninjatrader-import";
@@ -102,6 +103,14 @@ export const POST = handler(async (request: Request) => {
       headers: readHeaders(content),
       needsMapping: true,
     });
+  }
+
+  const defaults = getJournalDefaults();
+  if (defaults.symbolRules.length > 0 && parsed.executions.length > 0) {
+    parsed.executions = parsed.executions.map((exec) => ({
+      ...exec,
+      symbol: mapSymbol(exec.symbol, body.accountId, defaults),
+    }));
   }
 
   const syncProblem =
