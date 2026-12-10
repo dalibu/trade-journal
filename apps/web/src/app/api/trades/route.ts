@@ -47,4 +47,3 @@ export const GET = handler(async (request: Request) => {
     metrics,
   });
 });
-

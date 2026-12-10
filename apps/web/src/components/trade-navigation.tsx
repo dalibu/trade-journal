@@ -23,7 +23,7 @@ interface TradeNavigationData {
 }
 
 export function TradeNavigation({ tradeKey }: { tradeKey: string }) {
-  const { query } = useFilters();
+  const { query, navigationQuery } = useFilters();
   const params = useSearchParams();
   const router = useRouter();
   const scope = params.get("tradeScope") === "account" ? "account" : "all";
@@ -31,7 +31,7 @@ export function TradeNavigation({ tradeKey }: { tradeKey: string }) {
     `/api/trades/${encodeURIComponent(tradeKey)}/navigation?${query}&tradeScope=${scope}`,
   );
   const href = (key: string) => `${tradePath(key)}?${params.toString()}`;
-  const backParams = new URLSearchParams(query);
+  const backParams = new URLSearchParams(navigationQuery);
   for (const key of ["page", "q", "side", "res", "notes", "unrev"]) {
     const val = params.get(key);
     if (val) backParams.set(key, val);

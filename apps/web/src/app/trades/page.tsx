@@ -73,7 +73,7 @@ export default function TradesPage() {
 }
 
 function Trades() {
-  const { query } = useFilters();
+  const { query, navigationQuery } = useFilters();
   const { data, error, refresh } = useApi<{
     trades: TradeRow[];
     metrics: TradeMetrics;
