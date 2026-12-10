@@ -336,7 +336,28 @@ function Trades() {
     refresh();
   };
 
-  const m = data?.metrics;
+  const isLocallyFiltered = Boolean(data && filteredTrades.length !== data.trades.length);
+  const m = useMemo(() => {
+    if (!data?.metrics) return undefined;
+    if (!isLocallyFiltered) return data.metrics;
+    const closed = filteredTrades.filter((t) => t.status !== "open");
+    const wins = closed.filter((t) => t.netPnl > 0);
+    const losses = closed.filter((t) => t.netPnl < 0);
+    const grossWins = wins.reduce((sum, t) => sum + t.netPnl, 0);
+    const grossLosses = losses.reduce((sum, t) => sum + Math.abs(t.netPnl), 0);
+    return {
+      ...data.metrics,
+      netPnl: closed.reduce((sum, t) => sum + t.netPnl, 0),
+      closedTrades: closed.length,
+      winRate: closed.length > 0 ? (wins.length / closed.length) * 100 : 0,
+      profitFactor: grossLosses > 0 ? grossWins / grossLosses : null,
+      profitFactorIsInfinite: grossWins > 0 && grossLosses === 0,
+      avgWinLossRatio:
+        wins.length > 0 && losses.length > 0
+          ? grossWins / wins.length / (grossLosses / losses.length)
+          : null,
+    };
+  }, [data, filteredTrades, isLocallyFiltered]);
   return (
     <div>
       <FilterBar
@@ -365,7 +386,11 @@ function Trades() {
               </CardHeader>
               <CardContent>
                 <Pnl value={m.netPnl} className="text-xl font-semibold" />
-                <span className="ml-2 text-xs text-muted-foreground">{m.closedTrades} trades</span>
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {isLocallyFiltered && data
+                    ? `${m.closedTrades} of ${data.metrics.closedTrades} trades`
+                    : `${m.closedTrades} trades`}
+                </span>
               </CardContent>
             </Card>
             <Card>
