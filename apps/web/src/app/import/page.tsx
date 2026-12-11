@@ -139,7 +139,12 @@ function FileImport() {
   const [accountId, setAccountId] = useState(() => {
     if (typeof window === "undefined") return "";
     const raw = new URLSearchParams(window.location.search).get("accounts")?.trim() ?? "";
-    return raw && !raw.includes(",") ? raw : "";
+    if (raw && !raw.includes(",")) return raw;
+    try {
+      return window.localStorage.getItem("tj:last-account-id") ?? "";
+    } catch {
+      return "";
+    }
   });
   const [reviewOptions, setReviewOptions] = useState<ImportReviewOptions>({});
   const changeReview = (options: ImportReviewOptions) => {
