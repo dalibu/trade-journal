@@ -15,6 +15,7 @@ import type { MarketCsvDataset } from "@/lib/market-csv";
 import { replayFrame } from "@/lib/trade-replay";
 import { useApi } from "@/lib/use-api";
 import { fmtMoney } from "@/lib/utils";
+import { mapSymbol, type JournalDefaults } from "@/lib/journal-defaults";
 import { TradeChart, type ChartExecution, type ChartTrade } from "./trade-chart";
 import { usePrivacy } from "./privacy";
 import { Button } from "./ui/button";
@@ -88,7 +89,7 @@ export function TradeMarketData({
   trade,
   executions,
 }: {
-  trade: ChartTrade & { currency: string };
+  trade: ChartTrade & { currency: string; accountId?: string };
   executions: ChartExecution[];
 }) {
   const privacy = usePrivacy();
@@ -98,12 +99,19 @@ export function TradeMarketData({
   const { data: connections, error: connectionError } = useApi<{ connections: MarketConnection[] }>(
     "/api/market-data/connections",
   );
+  const { data: settings, refresh: refreshSettings } =
+    useApi<JournalDefaults>("/api/workspace/defaults");
   const available = useMemo(
     () => connections?.connections.filter((connection) => connection.configured) ?? [],
     [connections],
   );
   const [provider, setProvider] = useState("");
+  const mappedDefaultSymbol = useMemo(
+    () => (settings ? mapSymbol(trade.symbol, trade.accountId, settings) : trade.symbol),
+    [settings, trade.symbol, trade.accountId],
+  );
   const [symbol, setSymbol] = useState(trade.symbol);
+  const symbolEdited = useRef(false);
   const [dataset, setDataset] = useState("");
   const [resolution, setResolution] = useState<Resolution>("1m");
   const [autoLoad, setAutoLoad] = useState(false);
@@ -130,18 +138,29 @@ export function TradeMarketData({
     const savedPref = prefs.bySymbol[trade.symbol];
     if (savedPref && available.some((item) => item.id === savedPref.provider)) {
       setProvider(savedPref.provider);
-      setSymbol(savedPref.symbol || trade.symbol);
+      const baseSym = savedPref.symbol || trade.symbol;
+      setSymbol(settings ? mapSymbol(baseSym, trade.accountId, settings) : baseSym);
       setDataset(savedPref.dataset || "");
       if (savedPref.resolution in RESOLUTIONS) {
         setResolution(savedPref.resolution);
       }
       setConfirmed(Boolean(savedPref.confirmed));
     } else if (prefs.lastProvider && available.some((item) => item.id === prefs.lastProvider)) {
+      if (!symbolEdited.current) setSymbol(mappedDefaultSymbol);
       setProvider(prefs.lastProvider);
     } else if (available[0] && available.length === 1) {
       setProvider(available[0].id);
+      if (!symbolEdited.current) setSymbol(mappedDefaultSymbol);
+    } else if (!symbolEdited.current) {
+      setSymbol(mappedDefaultSymbol);
     }
-  }, [available, trade.symbol]);
+  }, [available, trade.symbol, trade.accountId, settings, mappedDefaultSymbol]);
+
+  useEffect(() => {
+    if (!symbolEdited.current && settings && mappedDefaultSymbol !== trade.symbol) {
+      setSymbol(mappedDefaultSymbol);
+    }
+  }, [settings, mappedDefaultSymbol, trade.symbol]);
 
   useEffect(() => () => controller.current?.abort(), []);
   const invalidate = () => {
@@ -185,6 +204,7 @@ export function TradeMarketData({
       if (!request.signal.aborted) {
         setResult(body);
         refreshSaved();
+        if (confirmed) refreshSettings();
       }
     } catch (cause) {
       if (!request.signal.aborted)
@@ -198,6 +218,7 @@ export function TradeMarketData({
     dataset,
     provider,
     refreshSaved,
+    refreshSettings,
     resolution,
     symbol,
     trade.key,
@@ -489,7 +510,7 @@ export function HistoricalReplay({
   privacy,
 }: {
   history: TradeMarketResult;
-  trade: ChartTrade & { currency: string };
+  trade: ChartTrade & { currency: string; accountId?: string };
   executions: ChartExecution[];
   privacy: boolean;
 }) {

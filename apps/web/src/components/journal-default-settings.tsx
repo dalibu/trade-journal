@@ -255,10 +255,12 @@ export function JournalDefaultSettings() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-medium">
-                Symbol mapping on import ({(draft.symbolRules ?? []).length})
+                Symbol mapping for market data ({(draft.symbolRules ?? []).length})
               </h3>
               <p className="text-xs text-muted-foreground">
-                Automatically rename broker symbols (e.g. FX:EURUSD → EUR_USD) during file import.
+                Map raw imported broker symbols (e.g. FX:EURUSD → EUR_USD) to market data provider
+                tickers when loading trade charts. Original trade symbols remain unchanged in the
+                database.
               </p>
             </div>
             {(draft.symbolRules ?? []).length > 0 && (

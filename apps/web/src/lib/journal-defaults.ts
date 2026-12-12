@@ -72,7 +72,7 @@ export function mapSymbol(
 ): string {
   const trimmed = symbol.trim().toUpperCase();
   if (!trimmed) return trimmed;
-  const rule = defaults.symbolRules.find(
+  const rule = (defaults?.symbolRules ?? []).find(
     (r) =>
       (!r.accountId || r.accountId === (accountId ?? "")) &&
       r.fromSymbol.trim().toUpperCase() === trimmed &&
